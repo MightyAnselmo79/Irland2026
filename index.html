@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Irland 2026</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Irland 2026">
+    <meta name="theme-color" content="#020617">
+    
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIklybGFuZCAyMDI2IEJ1ZGdldCIsCiAgInNob3J0X25hbWUiOiAiSXJsYW5kIDIwMjYiLAogICJzdGFydF91cmwiOiAiLiIsCiAgImRpc3BsYXkiOiAic3RhbmRhbG9uZSIsCiAgImJhY2tncm91bmRfY29sb3IiOiAiIzAyMDYxNyIsCiAgInRoZW1lX2NvbG9yIjogIiMwMjA2MTciCn0=">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+        /* Versteckt die Scrollbar bei den Filter-Tabs */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased p-4 pb-16">
+
+    <div class="max-w-md mx-auto space-y-6">
+        
+        <!-- HEADER -->
+        <div class="flex justify-between items-center bg-slate-900 border border-slate-800 p-4 rounded-2xl shadow-lg">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Roadtrip 2026</span>
+                <h1 class="text-2xl font-black text-white flex items-center gap-2">🇮🇪 Irland</h1>
+            </div>
+            <button onclick="toggleSettings()" class="bg-slate-800 hover:bg-slate-700 p-3 rounded-xl border border-slate-700 transition-colors">
+                <i data-lucide="sliders" class="w-6 h-6 text-emerald-400"></i>
+            </button>
+        </div>
+
+        <!-- DYNAMISCHES EINSTELLUNGS-MENÜ (Wechselkurse) -->
+        <div id="settings-drawer" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4 shadow-xl">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                <i data-lucide="settings" class="w-4 h-4"></i> Setup & Wechselkurse
+            </h3>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                    <label class="block text-xs text-slate-400 font-bold uppercase mb-1">1 EUR =</label>
+                    <div class="flex items-center gap-1">
+                        <input type="number" step="0.01" id="rate-eur" oninput="handleRateChange()" class="w-full bg-transparent font-mono font-black text-emerald-400 focus:outline-none text-base">
+                        <span class="text-sm text-slate-500 font-bold pr-1">CHF</span>
+                    </div>
+                </div>
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                    <label class="block text-xs text-slate-400 font-bold uppercase mb-1">1 GBP =</label>
+                    <div class="flex items-center gap-1">
+                        <input type="number" step="0.01" id="rate-gbp" oninput="handleRateChange()" class="w-full bg-transparent font-mono font-black text-emerald-400 focus:outline-none text-base">
+                        <span class="text-sm text-slate-500 font-bold pr-1">CHF</span>
+                    </div>
+                </div>
+            </div>
+            <button onclick="resetToExcelDefaults()" class="w-full text-xs bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 py-3 rounded-xl transition-colors font-bold tracking-wide">
+                Werkseinstellungen laden (Reset)
+            </button>
+        </div>
+
+        <!-- MAIN TOP STATS (Gross & Übersichtliche Kacheln) -->
+        <div class="grid grid-cols-1 gap-3">
+            <div class="bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 p-4 rounded-2xl flex justify-between items-center shadow-md">
+                <div>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Gesamtbudget</p>
+                    <p class="text-2xl font-black text-white mt-0.5 font-mono" id="stat-total-budget">CHF 0.00</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs font-bold text-rose-400 uppercase tracking-wider">Ausgegeben</p>
+                    <p class="text-2xl font-black text-rose-400 mt-0.5 font-mono" id="stat-total-spent">CHF 0.00</p>
+                </div>
+            </div>
+            
+            <div class="bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 p-4 rounded-2xl flex justify-between items-center shadow-lg">
+                <div>
+                    <p class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Verbleibendes Restbudget</p>
+                    <p class="text-3xl font-black text-emerald-400 mt-1 font-mono" id="stat-total-remaining">CHF 0.00</p>
+                </div>
+                <div class="bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/20">
+                    <i data-lucide="wallet" class="w-6 h-6 text-emerald-400"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- CATEGORIES SECTION (Grosszügige Eingaben) -->
+        <div class="space-y-3">
+            <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider pl-1">Kategorie-Budgets anpassen</h2>
+            <div class="grid grid-cols-1 gap-3" id="categories-grid">
+                <!-- JS injiziert hier die optimierten Mobilkarten -->
+            </div>
+        </div>
+
+        <!-- INPUT FORM CARD -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+            <h2 class="text-base font-bold text-white mb-4 flex items-center gap-2">
+                <i data-lucide="plus-circle" class="text-emerald-400 w-5 h-5"></i> Ausgabe erfassen
+            </h2>
+            
+            <form id="expense-form" class="space-y-4" onsubmit="addExpense(event)">
+                <div class="grid grid-cols-1 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Kategorie</label>
+                        <select id="input-category" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-3 text-sm text-white focus:outline-none focus:border-emerald-500 h-12">
+                            <option value="unterkunft">🏠 Unterkunft</option>
+                            <option value="mietwagen">🚗 Mietwagen / Transit</option>
+                            <option value="benzin">⛽ Benzin / Kraftstoff</option>
+                            <option value="verpflegung">🍔 Verpflegung</option>
+                            <option value="aktivitaeten">🎟️ Aktivitäten</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Währung & Betrag</label>
+                        <div class="flex bg-slate-950 border border-slate-800 rounded-xl overflow-hidden focus-within:border-emerald-500 h-12">
+                            <select id="input-currency" onchange="updatePreview()" class="bg-transparent text-sm text-slate-200 px-3 pr-1 focus:outline-none border-r border-slate-800 font-bold">
+                                <option value="EUR">EUR (€)</option>
+                                <option value="GBP">GBP (£)</option>
+                                <option value="CHF">CHF (Fr.)</option>
+                            </select>
+                            <input type="number" step="0.01" id="input-amount" required placeholder="0.00" class="w-full bg-transparent px-4 py-3 text-base font-mono font-bold text-white focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Beschreibung / Wo?</label>
+                    <input type="text" id="input-title" required placeholder="z.B. Circle K, Pub, Hotel" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500 h-12">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 items-center">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Datum (optional)</label>
+                        <input type="text" id="input-date" placeholder="Heute" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500 h-12">
+                    </div>
+                    <div id="conversion-preview" class="hidden text-right font-mono text-xs text-amber-400 pt-4">
+                        Wechselkurs-Vorschau:<br>
+                        <span class="font-black text-white text-base" id="preview-chf">CHF 0.00</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 active:scale-[0.98] text-slate-950 font-black py-4 rounded-xl transition-all text-sm tracking-wider uppercase mt-2 shadow-lg shadow-emerald-500/10">
+                    Ausgabe eintragen
+                </button>
+            </form>
+        </div>
+
+        <!-- EXPENSES LIST SECTION -->
+        <div class="space-y-3">
+            <div class="flex flex-col gap-2.5 pl-1">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Verlauf Logbuch</h2>
+                    <span id="expense-count" class="text-xs text-slate-500 font-mono font-bold bg-slate-900 px-2.5 py-1 rounded-md border border-slate-800">0 Einträge</span>
+                </div>
+                <!-- HORIZONTAL SCROLLABLE TABS -->
+                <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar -mx-4 px-4" id="filter-tabs-container">
+                    <!-- JS befüllt -->
+                </div>
+            </div>
+            
+            <!-- LIST ITEMS (Deutlich grössere Schriftwerte für Mobile) -->
+            <div id="mobile-expense-list" class="space-y-2.5">
+                <!-- Dynamische Einträge -->
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SCRIPT ENGINE -->
+    <script>
+        const defaultRates = { EUR: 0.95, GBP: 1.12, CHF: 1.00 };
+
+        const defaultState = {
+            rates: { ...defaultRates },
+            categories: {
+                unterkunft: { title: "🏠 Unterkunft", budget: 2100, spent: 778.90, color: "blue" },
+                mietwagen: { title: "🚗 Mietwagen", budget: 960, spent: 904.24, color: "amber" },
+                benzin: { title: "⛽ Benzin", budget: 300, spent: 0, color: "orange" },
+                verpflegung: { title: "🍔 Verpflegung", budget: 1210, spent: 0, color: "rose" },
+                aktivitaeten: { title: "🎟️ Aktivitäten", budget: 430, spent: 0, color: "indigo" }
+            },
+            history: [
+                { id: 1, category: "unterkunft", title: "Midleton (2 Nächte)", amountChf: 220.40, origAmount: "232.00 EUR", date: "17.07" },
+                { id: 2, category: "unterkunft", title: "Castletownshend", amountChf: 558.50, origAmount: "587.90 EUR", date: "19.07" },
+                { id: 3, category: "mietwagen", title: "Mietauto Grundgebühr", amountChf: 904.24, origAmount: "951.83 EUR", date: "Gebucht" }
+            ]
+        };
+
+        let appState = JSON.parse(localStorage.getItem('irland_mobile_state')) || JSON.parse(JSON.stringify(defaultState));
+        let currentFilter = 'all';
+
+        function saveToLocalStorage() { localStorage.setItem('irland_mobile_state', JSON.stringify(appState)); }
+        function toggleSettings() { document.getElementById('settings-drawer').classList.toggle('hidden'); lucide.createIcons(); }
+        function initRateInputs() { document.getElementById('rate-eur').value = appState.rates.EUR; document.getElementById('rate-gbp').value = appState.rates.GBP; }
+
+        function handleRateChange() {
+            const eur = parseFloat(document.getElementById('rate-eur').value);
+            const gbp = parseFloat(document.getElementById('rate-gbp').value);
+            if (!isNaN(eur) && eur > 0) appState.rates.EUR = eur;
+            if (!isNaN(gbp) && gbp > 0) appState.rates.GBP = gbp;
+            saveToLocalStorage();
+            updatePreview();
+        }
+
+        function handleBudgetChange(key, el) {
+            const val = parseFloat(el.value);
+            if (!isNaN(val) && val >= 0) {
+                appState.categories[key].budget = val;
+                saveToLocalStorage();
+                renderTopStatsAndBarsOnly();
+            }
+        }
+
+        function resetToExcelDefaults() {
+            if(confirm("Alle Daten löschen und zurücksetzen?")) {
+                appState = JSON.parse(JSON.stringify(defaultState));
+                currentFilter = 'all';
+                saveToLocalStorage();
+                initRateInputs();
+                renderApp();
+            }
+        }
+
+        function setFilter(val) { currentFilter = val; renderFilterTabs(); renderListOnly(); }
+        document.getElementById('input-amount').addEventListener('input', updatePreview);
+        
+        function updatePreview() {
+            const amount = parseFloat(document.getElementById('input-amount').value) || 0;
+            const currency = document.getElementById('input-currency').value;
+            const previewBox = document.getElementById('conversion-preview');
+            
+            if (currency === 'CHF' || amount <= 0) {
+                previewBox.classList.add('hidden');
+            } else {
+                previewBox.classList.remove('hidden');
+                const chfPrice = amount * appState.rates[currency];
+                document.getElementById('preview-chf').innerText = `CHF ${chfPrice.toFixed(2)}`;
+            }
+        }
+
+        function addExpense(e) {
+            e.preventDefault();
+            const category = document.getElementById('input-category').value;
+            const title = document.getElementById('input-title').value.trim();
+            const currency = document.getElementById('input-currency').value;
+            const amount = parseFloat(document.getElementById('input-amount').value);
+            let dateText = document.getElementById('input-date').value.trim() || "Heute";
+
+            if (!title || isNaN(amount) || amount <= 0) return;
+
+            const amountChf = amount * appState.rates[currency];
+            appState.categories[category].spent += amountChf;
+            appState.history.push({
+                id: Date.now(),
+                category: category,
+                title: title,
+                amountChf: amountChf,
+                origAmount: `${amount.toFixed(2)} ${currency}`,
+                date: dateText
+            });
+
+            saveToLocalStorage();
+            renderApp();
+            document.getElementById('expense-form').reset();
+            document.getElementById('conversion-preview').classList.add('hidden');
+        }
+
+        function deleteExpense(id) {
+            const index = appState.history.findIndex(item => item.id === id);
+            if (index !== -1) {
+                appState.categories[appState.history[index].category].spent -= appState.history[index].amountChf;
+                appState.history.splice(index, 1);
+                saveToLocalStorage();
+                renderApp();
+            }
+        }
+
+        function renderTopStatsAndBarsOnly() {
+            let totalBudget = 0, totalSpent = 0;
+            Object.keys(appState.categories).forEach(key => {
+                totalBudget += appState.categories[key].budget;
+                totalSpent += appState.categories[key].spent;
+                
+                const rest = appState.categories[key].budget - appState.categories[key].spent;
+                const lbl = document.getElementById(`rest-label-${key}`);
+                if (lbl) {
+                    lbl.innerText = `Rest: CHF ${rest.toFixed(0)}`;
+                    lbl.className = `text-xs font-mono font-bold ${rest >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+                }
+                const pct = Math.min((appState.categories[key].spent / appState.categories[key].budget) * 100, 100);
+                const bar = document.getElementById(`bar-${key}`);
+                if (bar) bar.style.width = `${isNaN(pct) ? 0 : pct}%`;
+            });
+            const rem = totalBudget - totalSpent;
+            document.getElementById('stat-total-budget').innerText = `CHF ${totalBudget.toLocaleString('de-CH', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            document.getElementById('stat-total-spent').innerText = `CHF ${totalSpent.toLocaleString('de-CH', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            document.getElementById('stat-total-remaining').innerText = `CHF ${rem.toLocaleString('de-CH', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        }
+
+        function renderFilterTabs() {
+            const container = document.getElementById('filter-tabs-container');
+            let html = `<button onclick="setFilter('all')" class="whitespace-nowrap px-4 py-2 rounded-full text-xs font-bold transition-all border ${currentFilter === 'all' ? 'bg-emerald-500 text-slate-950 border-emerald-500 shadow-md' : 'bg-slate-900 text-slate-400 border-slate-800'}">Alle (${appState.history.length})</button>`;
+            
+            Object.keys(appState.categories).forEach(key => {
+                const count = appState.history.filter(i => i.category === key).length;
+                html += `<button onclick="setFilter('${key}')" class="whitespace-nowrap px-4 py-2 rounded-full text-xs font-bold transition-all border ${currentFilter === key ? 'bg-emerald-500 text-slate-950 border-emerald-500 shadow-md' : 'bg-slate-900 text-slate-400 border-slate-800'}">${appState.categories[key].title.split(' ')[0]} (${count})</button>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function renderListOnly() {
+            const container = document.getElementById('mobile-expense-list');
+            const data = currentFilter === 'all' ? appState.history : appState.history.filter(i => i.category === currentFilter);
+            document.getElementById('expense-count').innerText = `${data.length} Einträge`;
+
+            if (data.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-sm text-slate-500 bg-slate-900/40 rounded-2xl border border-slate-800/40">Keine Einträge in dieser Kategorie.</div>`;
+                return;
+            }
+
+            let html = '';
+            data.slice().reverse().forEach(item => {
+                const emoji = appState.categories[item.category] ? appState.categories[item.category].title.split(' ')[0] : '💸';
+                html += `
+                <div class="bg-slate-900 border border-slate-800/80 p-4 rounded-2xl flex justify-between items-center gap-3 shadow-sm">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="text-xl bg-slate-950 w-11 h-11 rounded-xl flex items-center justify-center border border-slate-800 shrink-0 shadow-inner">${emoji}</div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-slate-100 truncate">${item.title}</p>
+                            <p class="text-xs text-slate-400 font-semibold flex items-center gap-2 mt-0.5">
+                                <span>${item.date}</span> • <span class="font-mono text-[10px] bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800/60 text-slate-300">${item.origAmount}</span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4 shrink-0">
+                        <span class="font-mono font-black text-sm text-emerald-400">CHF ${item.amountChf.toFixed(2)}</span>
+                        <button onclick="deleteExpense(${item.id})" class="text-slate-500 active:text-rose-400 p-2 -mr-2">
+                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>`;
+            });
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        function renderApp() {
+            let catHtml = '';
+            Object.keys(appState.categories).forEach(key => {
+                const cat = appState.categories[key];
+                const rest = cat.budget - cat.spent;
+                const pct = Math.min((cat.spent / cat.budget) * 100, 100);
+                const colorClass = { blue: 'bg-blue-500', amber: 'bg-amber-500', orange: 'bg-orange-500', rose: 'bg-rose-500', indigo: 'bg-indigo-500' }[cat.color];
+
+                catHtml += `
+                <div class="bg-slate-900 border border-slate-800/80 rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-md">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-white text-sm">${cat.title}</span>
+                        <span id="rest-label-${key}" class="text-xs font-mono font-bold ${rest >= 0 ? 'text-emerald-400' : 'text-rose-400'}">Rest: CHF ${rest.toFixed(0)}</span>
+                    </div>
+                    <div class="flex justify-between items-center gap-4">
+                        <div class="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1.5 rounded-xl border border-slate-800 w-28 shrink-0">
+                            <span class="text-[10px] font-bold text-slate-500 uppercase">CHF</span>
+                            <input type="number" value="${cat.budget}" oninput="handleBudgetChange('${key}', this)" class="w-full bg-transparent font-mono text-xs font-black text-slate-200 focus:outline-none">
+                        </div>
+                        <div class="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden border border-slate-800/60 p-[1px]">
+                            <div id="bar-${key}" class="${colorClass} h-full rounded-full transition-all" style="width: ${isNaN(pct) ? 0 : pct}%"></div>
+                        </div>
+                        <span class="text-xs font-mono font-bold text-slate-300 text-right shrink-0">CHF ${cat.spent.toFixed(0)}</span>
+                    </div>
+                </div>`;
+            });
+            document.getElementById('categories-grid').innerHTML = catHtml;
+            renderFilterTabs();
+            renderListOnly();
+            renderTopStatsAndBarsOnly();
+        }
+
+        initRateInputs();
+        renderApp();
+    </script>
+</body>
+</html>
